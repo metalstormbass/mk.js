@@ -20,6 +20,10 @@ For the network game you need to install the server:
 
 The server will be started on port `55555`. Open your browser and go to `http://localhost:55555`. Both players must enter the same game name to play together.
 
+To use a different port, set `PORT` in the environment or add a line such as `PORT=8080` to `server/.env`.
+
+From the repository root, run `npm --prefix server run export:game -- /path/to/mk.js.zip` to bundle the game and its server setup files. Extract the ZIP and open `start.html` for setup instructions. Choose a destination that does not already exist.
+
 # Configuration
 
 In this section I'll describe in short how you can configure mk.js.
@@ -37,6 +41,26 @@ In this section I'll describe in short how you can configure mk.js.
 * `gameName` - used in `network` game.
 * `isHost` - used in `network` game, tells the game controller whether the current user have created the game.
 * `reset` - a method which reset the game. It clean some references and call the reset methods of lower level components. Calling it will lead to removal of the game canvas.
+
+## Codex dependency security hooks
+
+At the start of each turn, Codex asks Grype to scan the exact npm versions in `server/package-lock.json`, including development and transitive dependencies. At the end, it scans again with the same advisory database and checks for findings that were absent at the start.
+
+```mermaid
+flowchart TD
+    A[UserPromptSubmit saves a Grype baseline] --> B[Codex works on the request]
+    B --> C[Stop rescans the lockfile]
+    C --> D{New findings?}
+    D -->|No| E[Finish]
+    D -->|Yes| F{Attempts remaining?}
+    F -->|Yes| G[Review findings, fix dependencies, and run tests]
+    G --> C
+    F -->|No| H[Show a security validation warning]
+```
+
+Codex gets up to two remediation attempts. A failed scan or review also produces a warning. Successful scans usually finish quietly.
+
+To enable the hooks, install Grype and Python 3.10 or later, run `grype db update`, and start Codex in this repository. Open `/hooks` and approve `UserPromptSubmit` and `Stop`. See the [hook setup and testing guide](.codex/security/README.md).
 
 # License
 

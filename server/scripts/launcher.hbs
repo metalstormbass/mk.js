@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+</head>
+<body>
+  <h1>{{title}}</h1>
+  <p>From the extracted folder, run these commands in a terminal with Node.js and npm installed.</p>
+  <pre><code>cd server
+npm ci --omit=dev
+node server.js</code></pre>
+  <p><a href="http://localhost:{{port}}/">Open the game</a></p>
+  <p>Both players must enter the same game name. One player should host and the other should join.</p>
+</body>
+</html>

@@ -1,96 +1,82 @@
-var Messages = {
-  EVENT: 'event',
-  LIFE_UPDATE: 'life-update',
-  POSITION_UPDATE: 'position-update',
-  PLAYER_CONNECTED: 'player-connected'
-};
+const relayedMessages = ['event', 'life-update', 'position-update'];
 
-
-function Game(id, gameCollection) {
-  this._id = id;
-  this._gameCollection = gameCollection;
-  this._players = [];
-}
-
-Game.prototype.getId = function () {
-  return this._id;
-};
-
-Game.prototype.addPlayer = function (p) {
-  if (this._players.length > 1) {
-    return false;
+class Game {
+  constructor(id, gameCollection) {
+    this._id = id;
+    this._gameCollection = gameCollection;
+    this._players = new Map();
   }
-  this._players.push(p);
-  if (this._players.length > 1) {
-    this._addHandlers();
-    this._players[0].emit(Messages.PLAYER_CONNECTED, 0);
+
+  getId() {
+    return this._id;
   }
-  return true;
-};
 
-Game.prototype._addHandlers = function () {
-  var p1 = this._players[0],
-      p2 = this._players[1],
-      m = Messages,
-      self = this;
-  p1.on(m.EVENT, function (data) {
-    p2.emit(m.EVENT, data);
-  });
-  p1.on(m.LIFE_UPDATE, function (data) {
-    p2.emit(m.LIFE_UPDATE, data);
-  });
-  p1.on(m.POSITION_UPDATE, function (data) {
-    p2.emit(m.POSITION_UPDATE, data);
-  });
-  p2.on(m.EVENT, function (data) {
-    p1.emit(m.EVENT, data);
-  });
-  p2.on(m.LIFE_UPDATE, function (data) {
-    p1.emit(m.LIFE_UPDATE, data);
-  });
-  p2.on(m.POSITION_UPDATE, function (data) {
-    p1.emit(m.POSITION_UPDATE, data);
-  });
-  p1.on('disconnect', function () {
-    self.endGame(0);
-  });
-  p2.on('disconnect', function () {
-    self.endGame(1);
-  });
-};
+  addPlayer(player) {
+    if (this._players.size === 2 || this._players.has(player)) {
+      return false;
+    }
 
-Game.prototype.endGame = function (playerOut) {
-  if (!this._players.length) return;
-  var opponent = +!playerOut;
-  opponent = this._players[opponent];
-  this._players = [];
-  opponent.disconnect();
-  this._gameCollection.removeGame(this._id);
-};
+    const onDisconnect = () => this._endGame(player);
+    const handlers = new Map([['disconnect', onDisconnect]]);
+    this._players.set(player, handlers);
+    player.once('disconnect', onDisconnect);
 
-function GameCollection() {
-  this._games = {};
-}
+    if (this._players.size === 2) {
+      const [host, guest] = this._players.keys();
+      this._relayMessages(host, guest);
+      this._relayMessages(guest, host);
+      host.emit('player-connected', 0);
+    }
 
-GameCollection.prototype.getGame = function (game) {
-  return this._games[game];
-};
-
-GameCollection.prototype.createGame = function (id) {
-  if (this._games[game]) {
-    return false;
-  }
-  var game = new Game(id, this);
-  this._games[id] = game;
-  return true;
-};
-
-GameCollection.prototype.removeGame = function (id) {
-  if (this._games[id]) {
-    delete this._games[id];
     return true;
   }
-  return false;
-};
+
+  _relayMessages(sender, recipient) {
+    const handlers = this._players.get(sender);
+    for (const message of relayedMessages) {
+      const relay = (data) => recipient.emit(message, data);
+      handlers.set(message, relay);
+      sender.on(message, relay);
+    }
+  }
+
+  _endGame(departingPlayer) {
+    this._gameCollection.removeGame(this._id);
+    for (const [player, handlers] of this._players) {
+      for (const [message, handler] of handlers) {
+        player.off(message, handler);
+      }
+    }
+
+    const opponent = [...this._players.keys()].find((player) => player !== departingPlayer);
+    this._players.clear();
+    if (opponent) {
+      opponent.disconnect();
+    }
+  }
+}
+
+class GameCollection {
+  constructor() {
+    this._games = new Map();
+  }
+
+  getGame(id) {
+    return this._games.get(id);
+  }
+
+  createGame(id) {
+    if (this._games.has(id)) {
+      return false;
+    }
+
+    this._games.set(id, new Game(id, this));
+    return true;
+  }
+
+  removeGame(id) {
+    return this._games.delete(id);
+  }
+}
 
 exports.GameCollection = GameCollection;

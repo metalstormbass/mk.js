@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/security/sca_hook.py\"",
+            "timeout": 150,
+            "statusMessage": "Capturing the npm vulnerability baseline"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/security/sca_hook.py\"",
+            "timeout": 340,
+            "statusMessage": "Checking for newly introduced npm vulnerabilities"
+          }
+        ]
+      }
+    ]
+  }
+}
