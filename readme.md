@@ -51,9 +51,15 @@ flowchart TD
     C --> D{New findings?}
     D -->|No| E[Finish]
     D -->|Yes| F{Attempts remaining?}
-    F -->|Yes| G[Review findings, fix dependencies, and run tests]
-    G --> C
+    F -->|Yes| G
+    subgraph Agentic[Agentic remediation]
+        G[Read-only security agent reviews findings and recommends fixes]
+        G --> I[Primary Codex agent applies a fix and runs relevant tests]
+    end
+    I --> C
     F -->|No| H[Show a security validation warning]
+    classDef agent fill:#ddd6fe,stroke:#6d28d9,color:#24134d,stroke-width:2px;
+    class G,I agent;
 ```
 
 Codex gets up to two remediation attempts. A failed scan or review also produces a warning. Successful scans usually finish quietly.
