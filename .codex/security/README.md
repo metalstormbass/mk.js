@@ -11,6 +11,8 @@ Codex snapshots the npm vulnerabilities in `server/package-lock.json` at the sta
 
 The scanner uses a private copy or hard link of the existing Grype database for the duration of the turn. The hook disables automatic updates and ignores Grype and Syft environment overrides. The active baseline and scanner inputs live under the system temporary directory, in a private directory keyed by checkout and Codex session.
 
+The read-only review session loads [`agent_prompt.md`](agent_prompt.md) as Codex developer instructions. Its user prompt contains the task for that run, the Grype findings, and repository context labeled as untrusted evidence.
+
 ## Test and demonstrate
 
 Run the mocked tests from the repository root:

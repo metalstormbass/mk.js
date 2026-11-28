@@ -42,19 +42,19 @@ In this section I'll describe in short how you can configure mk.js.
 
 ## Codex dependency security hooks
 
-At the start of each turn, Codex asks Grype to scan the exact npm versions in `server/package-lock.json`, including development and transitive dependencies. At the end, it scans again with the same advisory database and checks for findings that were absent at the start.
+**Vulnerability scanning tool.** The hooks run Grype to scan the exact npm versions in `server/package-lock.json`, including development and transitive dependencies. The Stop hook rescans with the same advisory database and compares the results with the baseline. Both scans and the comparison run without an AI model. A new advisory match triggers an AI review.
 
 ```mermaid
 flowchart TD
-    A[UserPromptSubmit saves a Grype baseline] --> B[Codex works on the request]
-    B --> C[Stop rescans the lockfile]
+    A[UserPromptSubmit saves a Grype baseline] --> B[Codex AI works on the request]
+    B --> C[Stop runs Grype and compares with the baseline]
     C --> D{New findings?}
     D -->|No| E[Finish]
     D -->|Yes| F{Attempts remaining?}
     F -->|Yes| G
-    subgraph Agentic[Agentic remediation]
-        G[sca_hook.py launches a read-only security agent to recommend fixes]
-        G --> I[Primary Codex agent applies a fix and runs relevant tests]
+    subgraph Agentic[AI-assisted remediation]
+        G[sca_hook.py launches a read-only AI reviewer]
+        G --> I[Primary Codex agent evaluates the advice, applies a fix, and runs tests]
     end
     I --> C
     F -->|No| H[Show a security validation warning]
@@ -62,9 +62,15 @@ flowchart TD
     class G,I agent;
 ```
 
-**LLM call.** The `investigate()` function launches a separate, read-only Codex session with `codex exec` and sends it the findings and repository context. [Call site in `sca_hook.py`](.codex/security/sca_hook.py#L204-L209)
+**AI agent and tools.** The `investigate()` function launches a separate Codex session with `codex exec`. The AI reviewer can use read-only tools such as Git and file search to see how the flagged packages are used. It returns a recommendation for each finding as structured JSON. [LLM call in `sca_hook.py`](.codex/security/sca_hook.py#L199-L207)
 
-Codex gets up to two remediation attempts. A failed scan or review also produces a warning. Successful scans usually finish quietly.
+The reviewer receives three layers of instructions:
+
+- **System prompt.** Codex supplies its built-in instructions for the session.
+- **Developer prompt.** The hook supplies the standing review rules through `developer_instructions`. These rules describe what to investigate, what evidence to cite, and what to return. [Developer prompt source](.codex/security/agent_prompt.md)
+- **User prompt.** The hook sends the task for this run through standard input, along with the new Grype findings, a Git diff excerpt, and relevant file paths. The hook labels the supplied repository data as untrusted evidence.
+
+The primary Codex session can make up to two remediation attempts. Grype rescans after each attempt, and the Stop hook uses those results to decide whether the findings are resolved. A failed scan or review also produces a warning. Successful scans usually finish quietly.
 
 To enable the hooks, install Grype and Python 3.10 or later, run `grype db update`, and start Codex in this repository. Open `/hooks` and approve `UserPromptSubmit` and `Stop`. See the [hook setup and testing guide](.codex/security/README.md).
 

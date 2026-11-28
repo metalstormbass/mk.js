@@ -44,7 +44,17 @@ assert os.environ['MK_SCA_CHILD'] == '1'
 with open(os.environ['AGENT_CALLS'], 'a') as calls:
     calls.write('called\\n')
 prompt = sys.stdin.read()
-assert 'CVE-demo' in prompt and '4.17.20' in prompt and '4.17.21' in prompt
+instructions = json.loads(next(a.split('=', 1)[1] for a in args if a.startswith('developer_instructions=')))
+root = Path(args[args.index('--cd') + 1])
+assert instructions == (root / '.codex/security/agent_prompt.md').read_text()
+assert instructions not in prompt and 'CVE-demo' not in instructions
+task, evidence = prompt.split('\\n', 1)
+assert task.startswith('Review these new Grype findings.')
+context = json.loads(evidence)
+finding = context['findings'][0]
+assert finding['vulnerability_id'] == 'CVE-demo'
+assert finding['dependency_version'] == '4.17.20'
+assert finding['advisory']['fix']['versions'] == ['4.17.21']
 schema = json.loads(Path(args[args.index('--output-schema') + 1]).read_text())
 fields = schema['properties']['findings']['items']['properties']
 report = {key: (['server/index.js:1'] if spec['type'] == 'array' else 'review')
