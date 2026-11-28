@@ -12,13 +12,10 @@
     },
     "license": "MIT",
     "devDependencies": {
-        "adm-zip": "0.4.7",
         "grunt-contrib-compress": "1.6.0",
-        "hbs": "4.2.0",
         "socket.io-client": "^4.8.4"
     },
     "scripts": {
-        "test": "node --test",
-        "export:game": "node scripts/export-game.js"
+        "test": "node --test"
     }
 }

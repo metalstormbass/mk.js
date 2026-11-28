@@ -22,8 +22,6 @@ The server will be started on port `55555`. Open your browser and go to `http://
 
 To use a different port, set `PORT` in the environment or add a line such as `PORT=8080` to `server/.env`.
 
-From the repository root, run `npm --prefix server run export:game -- /path/to/mk.js.zip` to bundle the game and its server setup files. Extract the ZIP and open `start.html` for setup instructions. Choose a destination that does not already exist.
-
 # Configuration
 
 In this section I'll describe in short how you can configure mk.js.
