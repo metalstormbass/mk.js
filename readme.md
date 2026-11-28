@@ -53,7 +53,7 @@ flowchart TD
     D -->|Yes| F{Attempts remaining?}
     F -->|Yes| G
     subgraph Agentic[Agentic remediation]
-        G[Read-only security agent reviews findings and recommends fixes]
+        G[sca_hook.py launches a read-only security agent to recommend fixes]
         G --> I[Primary Codex agent applies a fix and runs relevant tests]
     end
     I --> C
@@ -61,6 +61,8 @@ flowchart TD
     classDef agent fill:#ddd6fe,stroke:#6d28d9,color:#24134d,stroke-width:2px;
     class G,I agent;
 ```
+
+**LLM call.** The `investigate()` function launches a separate, read-only Codex session with `codex exec` and sends it the findings and repository context. [Call site in `sca_hook.py`](.codex/security/sca_hook.py#L204-L209)
 
 Codex gets up to two remediation attempts. A failed scan or review also produces a warning. Successful scans usually finish quietly.
 
